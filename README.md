@@ -155,3 +155,8 @@ semantics those checks cannot detect.
 ```sh
 make docs
 ```
+
+## License
+
+This repository is licensed under the [Apache License, Version 2.0](./LICENSE)
+(see also [NOTICE](./NOTICE)).
