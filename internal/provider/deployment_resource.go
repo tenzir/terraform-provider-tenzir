@@ -96,7 +96,7 @@ func deploymentAttributes() map[string]schema.Attribute {
 
 func (r *deploymentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A self-hosted deployment: a Tenzir node that runs where you install it and " +
+		MarkdownDescription: "A self-hosted deployment: one that runs where you install it and " +
 			"connects to the platform. It cannot connect until it has a key, which `tenzir_deployment_key` " +
 			"mints, or which the install command in the web UI fetches. Destroying it hands a connected " +
 			"deployment an empty configuration, so it stops its pipelines. For a deployment that Tenzir runs, " +
