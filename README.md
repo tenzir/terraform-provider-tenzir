@@ -2,7 +2,7 @@
 
 Manage workspaces, access, secrets, ingest endpoints, deployments and their
 configuration files of the
-[Tenzir Platform](https://docs.tenzir.com) with Terraform. The provider is
+[Tenzir Platform](https://tenzir.com/docs/reference/terraform) with Terraform. The provider is
 built on the
 [Terraform Plugin Framework](https://developer.hashicorp.com/terraform/plugin/framework).
 
@@ -38,7 +38,7 @@ resource "tenzir_workspace" "soc" {
 ```
 
 The provider reads the platform address from `url` or `TENZIR_PLATFORM_URL`,
-defaulting to `https://platform.tenzir.dev`, and finds the API through
+defaulting to `https://platform.tenzir.com`, and finds the API through
 `/.well-known/tenzir-platform` there. It authenticates with one of:
 
 - `api_key` or `TENZIR_API_KEY`: a user API key (`tnzu_…`). Mint one with

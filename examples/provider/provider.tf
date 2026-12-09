@@ -10,5 +10,5 @@ terraform {
 # Reads TENZIR_PLATFORM_URL and TENZIR_API_KEY (or TENZIR_TOKEN) from the
 # environment when the attributes are left out.
 provider "tenzir" {
-  url = "https://platform.tenzir.dev"
+  url = "https://platform.tenzir.com"
 }

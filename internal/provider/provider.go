@@ -16,7 +16,7 @@ import (
 	"github.com/tenzir/terraform-provider-tenzir/internal/client"
 )
 
-const defaultPlatformURL = "https://platform.tenzir.dev"
+const defaultPlatformURL = "https://platform.tenzir.com"
 
 var _ provider.Provider = &TenzirProvider{}
 
