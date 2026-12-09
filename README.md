@@ -1,17 +1,12 @@
 # Terraform Provider for the Tenzir Platform
 
-Manage workspaces, access, secrets, ingest endpoints, deployments and their
-configuration files of the
-[Tenzir Platform](https://docs.tenzir.com) with Terraform. The provider is
+Manage organizations, workspaces, access, secrets, ingest endpoints,
+deployments and their configuration files of the
+[Tenzir Platform](https://platform.tenzir.com) with Terraform. The provider is
 built on the
 [Terraform Plugin Framework](https://developer.hashicorp.com/terraform/plugin/framework).
-
-## Upgrading from 0.x
-
-Version 1.0 targets the new Tenzir Platform and shares no resources with
-0.x. There is no state migration: remove the old resources from your state,
-then import or recreate them with the new ones. To stay on the old platform,
-pin `version = "~> 0.1"`.
+See the [reference](https://tenzir.com/docs/reference/terraform) for setup
+and every resource.
 
 ## Usage
 
@@ -38,11 +33,12 @@ resource "tenzir_workspace" "soc" {
 ```
 
 The provider reads the platform address from `url` or `TENZIR_PLATFORM_URL`,
-defaulting to `https://platform.tenzir.dev`, and finds the API through
+defaulting to `https://platform.tenzir.com`, and finds the API through
 `/.well-known/tenzir-platform` there. It authenticates with one of:
 
 - `api_key` or `TENZIR_API_KEY`: a user API key (`tnzu_…`). Mint one with
-  `tenzir api-key create` from the platform CLI.
+  `tenzir platform api-key create` from the
+  [CLI](https://tenzir.com/docs/reference/cli/#manage-the-platform).
 - `token` or `TENZIR_TOKEN`: an OIDC bearer token the platform accepts.
 - `token_file` or `TENZIR_TOKEN_FILE`: a file that holds such a token, read
   again for every request, so that a job can replace a token that expires
