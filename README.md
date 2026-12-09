@@ -8,14 +8,6 @@ built on the
 See the [reference](https://tenzir.com/docs/reference/terraform) for setup
 and every resource.
 
-## Upgrading from 0.x
-
-Version 1.0 targets the Tenzir Platform at platform.tenzir.com and shares no
-resources with 0.x, which targets the previous platform at app.tenzir.com.
-There is no state migration: remove the old resources from your state, then
-import or recreate them with the new ones. To stay on the previous platform,
-pin `version = "~> 0.1"`.
-
 ## Usage
 
 ```hcl
