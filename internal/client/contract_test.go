@@ -13,8 +13,8 @@ import (
 
 var placeholder = regexp.MustCompile(`\{[^}]*\}`)
 
-// TestContract checks every registered operation against OpenAPI from a
-// local file or, during acceptance tests, a running platform.
+// TestContract checks public operations against OpenAPI from a local file or,
+// during acceptance tests, a running platform.
 func TestContract(t *testing.T) {
 	var body io.ReadCloser
 	prefix := "/api"
@@ -57,11 +57,20 @@ func TestContract(t *testing.T) {
 			published[strings.ToUpper(method)+" "+placeholder.ReplaceAllString(p, "{}")] = true
 		}
 	}
+	checked := 0
 	for _, o := range Operations {
+		// TestAccOrganizationAsAdministrator covers these operator-only calls
+		// against a running platform, independent of the public spec.
+		switch o {
+		case opProvisionOrganization, opAddMember,
+			opReadDemoOrgSetup, opSetDemoOrgSetup, opRemoveDemoOrgSetup:
+			continue
+		}
+		checked++
 		key := o.Method + " " + placeholder.ReplaceAllString(prefix+o.Path, "{}")
 		if !published[key] {
 			t.Errorf("the platform does not publish %s", o)
 		}
 	}
-	t.Logf("checked %d registered operations", len(Operations))
+	t.Logf("checked %d public operations", checked)
 }
