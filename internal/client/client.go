@@ -142,10 +142,8 @@ func decodeError(operation string, status int, body []byte) *Error {
 	return e
 }
 
-// Operation is one endpoint of the API: a method and a path template whose
-// {placeholders} are filled in order. Every operation the client uses is
-// registered in Operations, which the contract test checks against the
-// platform's OpenAPI document.
+// Operation is an HTTP method and a path template whose {placeholders} are
+// filled in order.
 type Operation struct {
 	Method string
 	Path   string
