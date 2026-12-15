@@ -192,6 +192,41 @@ func TestLegacyOrganizationPlan(t *testing.T) {
 	}
 }
 
+func TestOrganizationUpdateWithoutMarker(t *testing.T) {
+	ctx := context.Background()
+	r := &organizationResource{client: testPlatformClient(t, func(w http.ResponseWriter, req *http.Request) {
+		if req.Method != "POST" || req.URL.Path != "/api/organizations/org-id/update" {
+			t.Errorf("unexpected request: %s %s", req.Method, req.URL.Path)
+		}
+		fmt.Fprint(w, `{"id":"org-id","slug":"acme","name":"After","edition":"enterprise","complimentary":false}`)
+	})}
+	var s fwresource.SchemaResponse
+	r.Schema(ctx, fwresource.SchemaRequest{}, &s)
+	model := organizationResourceModel{ID: types.StringValue("org-id"), Slug: types.StringValue("acme"), Name: types.StringValue("Before")}
+	req := fwresource.UpdateRequest{State: tfsdk.State{Schema: s.Schema}, Plan: tfsdk.Plan{Schema: s.Schema}}
+	if d := req.State.Set(ctx, &model); d.HasError() {
+		t.Fatal(d)
+	}
+	model.Name = types.StringValue("After")
+	model.Plan = types.StringUnknown()
+	if d := req.Plan.Set(ctx, &model); d.HasError() {
+		t.Fatal(d)
+	}
+	resp := fwresource.UpdateResponse{State: req.State}
+	r.Update(ctx, req, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatal(resp.Diagnostics)
+	}
+	var got organizationResourceModel
+	if d := resp.State.Get(ctx, &got); d.HasError() {
+		t.Fatal(d)
+	}
+	model.Plan = types.StringNull()
+	if got != model {
+		t.Fatalf("update: got %+v, want %+v", got, model)
+	}
+}
+
 func TestOrganizationImportAndRefresh(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {

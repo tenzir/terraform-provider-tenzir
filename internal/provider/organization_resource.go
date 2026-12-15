@@ -162,6 +162,10 @@ func (r *organizationResource) Update(ctx context.Context, req resource.UpdateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	// UseStateForUnknown does not copy a null prior value.
+	if plan.Plan.IsUnknown() {
+		plan.Plan = state.Plan
+	}
 	var patch client.OrganizationPatch
 	if !plan.Slug.Equal(state.Slug) {
 		patch.Slug = stringPointer(plan.Slug)
