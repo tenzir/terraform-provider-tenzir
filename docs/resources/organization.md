@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   An organization.
   Without plan, the provider's authenticated user becomes the sole owner of a new Community organization; this needs User.createOrganization on that user. Terraform leaves subsequent plan changes to its owners.
-  With plan = "provisioned", a platform administrator sets the organization up, such as Tenzir's demo organization: the platform creates it on the provisioned plan, which has everything Enterprise has and bills nothing, and which nobody in the organization can change. It has no members; add the account that manages it as its owner with tenzir_organization_member. This needs Root.createOrganization, which only platform administrators hold.
+  Existing organizations keep their IDs and access when you omit the deprecated plan. Import an existing Complimentary organization by ID or slug.
   Changing it needs Organization.update, and deleting it Organization.delete. The platform refuses to delete an organization that still holds workspaces or ingest endpoints, and refuses to move the slug of an organization on Community.
 ---
 
@@ -15,24 +15,14 @@ An organization.
 
 Without `plan`, the provider's authenticated user becomes the sole owner of a new Community organization; this needs `User.createOrganization` on that user. Terraform leaves subsequent plan changes to its owners.
 
-With `plan = "provisioned"`, a platform administrator sets the organization up, such as Tenzir's demo organization: the platform creates it on the provisioned plan, which has everything Enterprise has and bills nothing, and which nobody in the organization can change. It has no members; add the account that manages it as its owner with `tenzir_organization_member`. This needs `Root.createOrganization`, which only platform administrators hold.
+Existing organizations keep their IDs and access when you omit the deprecated `plan`. Import an existing Complimentary organization by ID or slug.
 
 Changing it needs `Organization.update`, and deleting it `Organization.delete`. The platform refuses to delete an organization that still holds workspaces or ingest endpoints, and refuses to move the slug of an organization on Community.
 
 ## Example Usage
 
 ```terraform
-# A platform administrator sets up an organization on the provisioned plan.
-# It starts without members: see tenzir_organization_member for making the
-# managing account its owner.
-resource "tenzir_organization" "demo" {
-  slug = "demo"
-  name = "Demo"
-  plan = "provisioned"
-}
-
-# Omit the plan to create a Community organization with the authenticated
-# user as its sole owner (User.createOrganization).
+# The authenticated user becomes the sole owner.
 resource "tenzir_organization" "acme" {
   slug = "acme"
 }
@@ -49,7 +39,7 @@ resource "tenzir_organization" "acme" {
 
 - `icon_url` (String) The URL of the organization icon.
 - `name` (String) The display name. Defaults to the slug.
-- `plan` (String) `provisioned` to set the organization up as a platform administrator; the only value. Unset, Terraform does not manage the plan. The platform cannot move an organization onto or off the provisioned plan, so changing this replaces the organization.
+- `plan` (String, Deprecated) Legacy marker for imported or previously provisioned organizations. Does not manage billing or access.
 
 ### Read-Only
 

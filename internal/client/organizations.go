@@ -6,27 +6,27 @@ import (
 )
 
 var (
-	opReadOrganization      = op("GET", "/organizations/{org}")
-	opCreateOrganization    = op("POST", "/users/{userId}/organizations")
-	opProvisionOrganization = op("POST", "/organizations")
-	opUpdateOrganization    = op("POST", "/organizations/{org}/update")
-	opDeleteOrganization    = op("DELETE", "/organizations/{org}")
-	opListRoles             = op("GET", "/organizations/{org}/roles")
-	opCreateRole            = op("POST", "/organizations/{org}/roles")
-	opReadRole              = op("GET", "/organizations/{org}/roles/{roleId}")
-	opUpdateRole            = op("POST", "/organizations/{org}/roles/{roleId}/update")
-	opDeleteRole            = op("DELETE", "/organizations/{org}/roles/{roleId}")
+	opReadOrganization   = op("GET", "/organizations/{org}")
+	opCreateOrganization = op("POST", "/users/{userId}/organizations")
+	opUpdateOrganization = op("POST", "/organizations/{org}/update")
+	opDeleteOrganization = op("DELETE", "/organizations/{org}")
+	opListRoles          = op("GET", "/organizations/{org}/roles")
+	opCreateRole         = op("POST", "/organizations/{org}/roles")
+	opReadRole           = op("GET", "/organizations/{org}/roles/{roleId}")
+	opUpdateRole         = op("POST", "/organizations/{org}/roles/{roleId}/update")
+	opDeleteRole         = op("DELETE", "/organizations/{org}/roles/{roleId}")
 )
 
 // Organization is an organization with the number of its members.
 type Organization struct {
-	ID          string  `json:"id"`
-	Slug        *string `json:"slug,omitempty"`
-	Name        string  `json:"name"`
-	IconURL     *string `json:"iconUrl,omitempty"`
-	CreatedAt   string  `json:"createdAt"`
-	MemberCount int64   `json:"memberCount"`
-	Edition     string  `json:"edition"`
+	ID            string  `json:"id"`
+	Slug          *string `json:"slug,omitempty"`
+	Name          string  `json:"name"`
+	IconURL       *string `json:"iconUrl,omitempty"`
+	CreatedAt     string  `json:"createdAt"`
+	MemberCount   int64   `json:"memberCount"`
+	Edition       string  `json:"edition"`
+	Complimentary bool    `json:"complimentary"`
 }
 
 // NewOrganization is what creating an organization takes. Without a name,
@@ -93,16 +93,6 @@ func (c *Client) ReadOrganization(ctx context.Context, org string) (*Organizatio
 func (c *Client) CreateOrganization(ctx context.Context, userID string, org NewOrganization) (*Organization, error) {
 	var out Organization
 	if err := c.call(ctx, opCreateOrganization, []string{userID}, nil, org, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// ProvisionOrganization creates an organization on the provisioned plan and
-// without members. Only platform administrators may.
-func (c *Client) ProvisionOrganization(ctx context.Context, org NewOrganization) (*Organization, error) {
-	var out Organization
-	if err := c.call(ctx, opProvisionOrganization, nil, nil, org, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

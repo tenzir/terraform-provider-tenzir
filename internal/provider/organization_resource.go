@@ -20,7 +20,7 @@ var (
 	_ resource.ResourceWithImportState = &organizationResource{}
 )
 
-// provisionedPlan is the plan an administrator sets an organization up on.
+// provisionedPlan is a legacy state marker, not a billing setting.
 const provisionedPlan = "provisioned"
 
 func NewOrganizationResource() resource.Resource {
@@ -48,11 +48,8 @@ func (r *organizationResource) Schema(_ context.Context, _ resource.SchemaReques
 		MarkdownDescription: "An organization.\n\n" +
 			"Without `plan`, the provider's authenticated user becomes the sole owner of a new Community organization; " +
 			"this needs `User.createOrganization` on that user. Terraform leaves subsequent plan changes to its owners.\n\n" +
-			"With `plan = \"provisioned\"`, a platform administrator sets the organization up, such as Tenzir's " +
-			"demo organization: the platform creates it on the provisioned plan, which has everything Enterprise has and bills nothing, and which nobody in the " +
-			"organization can change. It has no members; add the account that manages it as its owner with " +
-			"`tenzir_organization_member`. This needs `Root.createOrganization`, which only platform " +
-			"administrators hold.\n\n" +
+			"Existing organizations keep their IDs and access when you omit the deprecated `plan`. " +
+			"Import an existing Complimentary organization by ID or slug.\n\n" +
 			"Changing it needs `Organization.update`, and deleting it `Organization.delete`. The platform refuses " +
 			"to delete an organization that still holds workspaces or ingest endpoints, and refuses to move the " +
 			"slug of an organization on Community.",
@@ -78,14 +75,14 @@ func (r *organizationResource) Schema(_ context.Context, _ resource.SchemaReques
 				Optional:            true,
 			},
 			"plan": schema.StringAttribute{
-				MarkdownDescription: "`provisioned` to set the organization up as a platform administrator; the " +
-					"only value. Unset, Terraform does not manage the plan. The platform cannot move an organization " +
-					"onto or off the provisioned plan, so changing this replaces the organization.",
-				Optional: true,
+				MarkdownDescription: "Legacy marker for imported or previously provisioned organizations. Does not manage billing or access.",
+				DeprecationMessage:  "Omit plan. Existing organizations keep their IDs and access. Import existing Complimentary organizations instead of creating them with plan.",
+				Optional:            true,
+				Computed:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf(provisionedPlan),
 				},
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 		},
 	}
@@ -113,23 +110,23 @@ func (r *organizationResource) Create(ctx context.Context, req resource.CreateRe
 		Name:    stringPointer(plan.Name),
 		IconURL: stringPointer(plan.IconURL),
 	}
-	var org *client.Organization
-	var err error
 	if plan.Plan.ValueString() == provisionedPlan {
-		org, err = r.client.ProvisionOrganization(ctx, body)
-	} else {
-		account, accountErr := r.client.ReadAccount(ctx)
-		if accountErr != nil {
-			resp.Diagnostics.AddError("Cannot tell who the provider authenticates as", accountErr.Error())
-			return
-		}
-		if account.User == nil {
-			resp.Diagnostics.AddError("No user to own the organization",
-				"The provider authenticates as a "+account.Tag+", not as a user; creating an organization without `plan` needs a user credential.")
-			return
-		}
-		org, err = r.client.CreateOrganization(ctx, account.User.ID, body)
+		resp.Diagnostics.AddAttributeError(path.Root("plan"), "Cannot create a provisioned organization",
+			"Import the existing organization. For a new Community organization, omit plan and use a user credential.")
+		return
 	}
+	account, err := r.client.ReadAccount(ctx)
+	if err != nil {
+		resp.Diagnostics.AddError("Cannot tell who the provider authenticates as", err.Error())
+		return
+	}
+	if account.User == nil {
+		resp.Diagnostics.AddError("No user to own the organization",
+			"The provider authenticates as a "+account.Tag+", not as a user; creating an organization needs a user credential.")
+		return
+	}
+	plan.Plan = types.StringNull()
+	org, err := r.client.CreateOrganization(ctx, account.User.ID, body)
 	if err != nil {
 		resp.Diagnostics.AddError("Cannot create the organization", err.Error())
 		return
@@ -153,6 +150,7 @@ func (r *organizationResource) Read(ctx context.Context, req resource.ReadReques
 		resp.Diagnostics.AddError("Cannot read the organization", err.Error())
 		return
 	}
+	// Keep the configured marker (or its absence) across changes in access.
 	state.set(org)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
@@ -175,6 +173,10 @@ func (r *organizationResource) Update(ctx context.Context, req resource.UpdateRe
 		patch.IconURL = stringPointer(plan.IconURL)
 		patch.ClearIconURL = plan.IconURL.IsNull()
 	}
+	if patch.Slug == nil && patch.Name == nil && patch.IconURL == nil && !patch.ClearIconURL {
+		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+		return
+	}
 	org, err := r.client.UpdateOrganization(ctx, state.ID.ValueString(), patch)
 	if err != nil {
 		resp.Diagnostics.AddError("Cannot update the organization", err.Error())
@@ -196,17 +198,17 @@ func (r *organizationResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 }
 
-// ImportState takes an ID or a slug, and stores the ID. Read leaves the plan
-// as configured, because a Sovereign installation reports every organization
-// as sovereign, so only an import learns it from the platform.
+// ImportState accepts an ID or slug. Only import infers the legacy marker.
 func (r *organizationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	org, err := r.client.ReadOrganization(ctx, req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError("Cannot import the organization", err.Error())
 		return
 	}
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), org.ID)...)
-	if org.Edition == provisionedPlan {
-		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("plan"), provisionedPlan)...)
+	var state organizationResourceModel
+	state.set(org)
+	if org.Complimentary || org.Edition == provisionedPlan {
+		state.Plan = types.StringValue(provisionedPlan)
 	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }

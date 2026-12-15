@@ -47,20 +47,10 @@ func (r *organizationMemberResource) Metadata(_ context.Context, req resource.Me
 
 func (r *organizationMemberResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Makes an existing user a member of an organization, without an invitation, and " +
-			"keeps the member's roles to exactly `role_ids`. It is for the account that manages an organization a " +
-			"platform administrator set up with `plan = \"provisioned\"`, which starts without members: make " +
-			"that account, from `tenzir_current_user`, its owner. It is not for the people who use the " +
-			"organization, who join by invitation or, for the demo organization, by signing up.\n\n" +
-			"Needs `Organization.addMember`, which only platform administrators hold, `Organization.listMembers`, " +
-			"`OrganizationRole.assignToMember` and `OrganizationRole.revokeFromMember` on the roles, and " +
-			"`OrganizationMember.remove`.\n\n" +
-			"The platform refuses a change to an organization's roles or members that leaves nobody able to " +
-			"restore access to it, so the other resources of the organization should `depends_on` this one. For " +
-			"the same reason, the platform keeps the last member who can; destroying this resource then only " +
-			"warns, and the membership goes with the organization. The platform refuses to add a user who " +
-			"already is a member; import such a member instead. Do not also manage the member's roles with " +
-			"`tenzir_role_assignment`.",
+		DeprecationMessage: "Use invitations and role assignments. Detach this resource without destroying the existing membership.",
+		MarkdownDescription: "Deprecated. Use invitations for new members and role assignments for access. " +
+			"Keep the existing membership and its roles: replace this resource with a `removed` block with " +
+			"`destroy = false` before the administrator setup API retires.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "The member ID.",

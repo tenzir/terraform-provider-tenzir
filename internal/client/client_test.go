@@ -202,9 +202,6 @@ func TestAdministratorRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if _, err := c.ProvisionOrganization(ctx, NewOrganization{Slug: "demo"}); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := c.AddMember(ctx, "demo", NewMember{UserID: "user-id"}); err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +218,6 @@ func TestAdministratorRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		`POST /api/organizations {"slug":"demo"}`,
 		// The platform requires the roles, even when there are none.
 		`POST /api/organizations/demo/members {"userId":"user-id","roleIds":[]}`,
 		`DELETE /api/organizations/demo/members/member-id `,
