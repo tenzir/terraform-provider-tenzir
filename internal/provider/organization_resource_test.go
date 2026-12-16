@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
 	"github.com/tenzir/terraform-provider-tenzir/internal/client"
 )
@@ -142,6 +144,68 @@ func TestOrganizationCreation(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestAccOrganizationAsAdministrator exercises the deprecated setup resources
+// on an existing Complimentary organization in a disposable platform.
+func TestAccOrganizationAsAdministrator(t *testing.T) {
+	if os.Getenv("TENZIR_TEST_ADMINISTRATOR") != "1" {
+		t.Skip("needs TENZIR_TEST_ADMINISTRATOR=1 on a disposable platform")
+	}
+	userID := os.Getenv("TENZIR_TEST_MEMBER_USER_ID")
+	config := testAccOrganization() + fmt.Sprintf(`
+resource "tenzir_role" "visitor" {
+  organization_id = data.tenzir_organization.test.id
+  label           = "tf-acc-visitor"
+  color           = "neutral"
+  policy = jsonencode([
+    [{ target = { _tag = "Organization", orgId = data.tenzir_organization.test.id }, relationships = [] }, ["Organization.read"]],
+  ])
+}
+
+resource "tenzir_organization_member" "test" {
+  organization_id = data.tenzir_organization.test.id
+  user_id         = %q
+  role_ids        = [tenzir_role.visitor.id]
+}
+
+resource "tenzir_demo_organization" "test" {
+  organization_id = data.tenzir_organization.test.id
+  role_id         = tenzir_role.visitor.id
+  depends_on      = [tenzir_organization_member.test]
+}
+`, userID)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+			if userID == "" {
+				t.Fatal("TENZIR_TEST_MEMBER_USER_ID must identify a non-member")
+			}
+			setup, err := testAccClient(t).ReadDemoOrgSetup(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if setup != nil {
+				t.Fatal("refusing to replace an existing demo organization")
+			}
+		},
+		ProtoV6ProviderFactories: testAccProviders,
+		Steps: []resource.TestStep{
+			{
+				Config: config,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("tenzir_organization_member.test", "user_id", userID),
+					resource.TestCheckResourceAttrPair("tenzir_demo_organization.test", "role_id", "tenzir_role.visitor", "id"),
+				),
+			},
+			{
+				ResourceName:      "tenzir_demo_organization.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
 }
 
 // Exercise Terraform's provider protocol without applying or contacting a platform.

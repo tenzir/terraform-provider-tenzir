@@ -173,9 +173,23 @@ export TENZIR_TEST_ORGANIZATION=local-dev
 make testacc
 ```
 
-With `TF_ACC` set, `TestContract` also checks every API operation the client
-calls against the platform's `openapi.json`. To check a locally generated
-OpenAPI document without a running platform:
+With `TF_ACC` set, `TestContract` checks the client's public API operations
+against the platform's `openapi.json`. `TestAccOrganizationAsAdministrator`
+covers the operator-only calls made by the two deprecated setup resources.
+
+Run that test **only on a disposable platform** with the legacy setup
+endpoints and no demo configured. It temporarily sets the demo and adds a
+member. To include it in `make testacc`, set:
+
+- `TENZIR_TEST_ADMINISTRATOR=1` to opt in.
+- `TENZIR_TEST_ORGANIZATION` to an existing Complimentary organization
+  owned by the caller.
+- `TENZIR_API_KEY` to a key with the caller's demo automation
+  (`sys.demo-automation`) and organization permissions.
+- `TENZIR_TEST_MEMBER_USER_ID` to the ID of another test user who is not
+  yet a member.
+
+To run the public contract check against a local OpenAPI file:
 
 ```sh
 TENZIR_OPENAPI_FILE=/path/to/openapi.json go test ./internal/client -run TestContract -v
