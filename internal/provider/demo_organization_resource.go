@@ -38,13 +38,11 @@ func (r *demoOrganizationResource) Metadata(_ context.Context, req resource.Meta
 
 func (r *demoOrganizationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Tenzir-internal: the organization every new user of the platform joins on signing " +
-			"up, to look around in, and the custom role they get there, which decides what they may see. A " +
-			"platform has at most one, so declare this resource once; a second one replaces the first's " +
-			"setting. Members who joined before stay when it changes or goes.\n\n" +
-			"Needs `Root.readDemoOrgSetup`, `Root.setDemoOrgSetup` and `Root.removeDemoOrgSetup`, which only " +
-			"platform administrators hold. Deleting the organization or the role makes the platform forget the " +
-			"setting, which the next plan shows.",
+		DeprecationMessage: "Set installation.demo.organizationId and installation.demo.roleId on the platform and detach this resource without destroying it.",
+		MarkdownDescription: "Deprecated. Copy the existing organization and role IDs to the platform's " +
+			"`installation.demo.organizationId` and `installation.demo.roleId`. Verify onboarding, then " +
+			"replace this resource with a `removed` block with `destroy = false` before the setup API retires. " +
+			"Keep the organization and role.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "The ID of the demo organization.",

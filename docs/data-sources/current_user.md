@@ -3,12 +3,12 @@
 page_title: "tenzir_current_user Data Source - tenzir"
 subcategory: ""
 description: |-
-  The user that the provider's credential acts as, such as to make the account that manages an organization its owner with tenzir_organization_member. Needs no permission; fails for a credential that is no user's.
+  The user that the provider's credential acts as. Needs no permission; fails for a credential that is no user's.
 ---
 
 # tenzir_current_user (Data Source)
 
-The user that the provider's credential acts as, such as to make the account that manages an organization its owner with `tenzir_organization_member`. Needs no permission; fails for a credential that is no user's.
+The user that the provider's credential acts as. Needs no permission; fails for a credential that is no user's.
 
 ## Example Usage
 

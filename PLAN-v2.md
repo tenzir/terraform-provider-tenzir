@@ -52,8 +52,7 @@ identity, not a "managed" flag.
   OpenAPI 3.1 with tagged unions, tuple-encoded policies and three-state
   optionals, which Go generators handle poorly.
 - A contract test fetches `openapi.json` from the dev stack and checks that
-  every path and method the client uses still exists. This catches renames on
-  the platform side.
+  every public method/path pair the client uses still exists.
 
 ## Resources
 
@@ -186,8 +185,9 @@ refuses a colon in a branch name, so the first colon ends the branch.
 
 - Unit tests cover the client's error decoding, request contracts, resource
   behavior and policy equality. `TENZIR_OPENAPI_FILE` points the contract test
-  at a locally generated platform OpenAPI document to check all registered
-  method/path pairs offline; see the README.
+  at a locally generated platform OpenAPI document to check public method/path
+  pairs offline. The administrator acceptance test covers the operator-only
+  calls; see the README.
 - Acceptance tests (`TF_ACC=1`) run against a local dev stack from
   `tenzir/mono`. One test per resource does create, import, update and
   delete. They don't restate the schema.

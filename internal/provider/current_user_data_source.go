@@ -32,9 +32,8 @@ func (d *currentUserDataSource) Metadata(_ context.Context, req datasource.Metad
 
 func (d *currentUserDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "The user that the provider's credential acts as, such as to make the account " +
-			"that manages an organization its owner with `tenzir_organization_member`. Needs no permission; fails " +
-			"for a credential that is no user's.",
+		MarkdownDescription: "The user that the provider's credential acts as. Needs no permission; " +
+			"fails for a credential that is no user's.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "The user ID.",

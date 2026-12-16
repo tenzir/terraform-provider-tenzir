@@ -3,51 +3,22 @@
 page_title: "tenzir_demo_organization Resource - tenzir"
 subcategory: ""
 description: |-
-  Tenzir-internal: the organization every new user of the platform joins on signing up, to look around in, and the custom role they get there, which decides what they may see. A platform has at most one, so declare this resource once; a second one replaces the first's setting. Members who joined before stay when it changes or goes.
-  Needs Root.readDemoOrgSetup, Root.setDemoOrgSetup and Root.removeDemoOrgSetup, which only platform administrators hold. Deleting the organization or the role makes the platform forget the setting, which the next plan shows.
+  Deprecated. Copy the existing organization and role IDs to the platform's installation.demo.organizationId and installation.demo.roleId. Verify onboarding, then replace this resource with a removed block with destroy = false before the setup API retires. Keep the organization and role.
 ---
 
 # tenzir_demo_organization (Resource)
 
-Tenzir-internal: the organization every new user of the platform joins on signing up, to look around in, and the custom role they get there, which decides what they may see. A platform has at most one, so declare this resource once; a second one replaces the first's setting. Members who joined before stay when it changes or goes.
-
-Needs `Root.readDemoOrgSetup`, `Root.setDemoOrgSetup` and `Root.removeDemoOrgSetup`, which only platform administrators hold. Deleting the organization or the role makes the platform forget the setting, which the next plan shows.
+Deprecated. Copy the existing organization and role IDs to the platform's `installation.demo.organizationId` and `installation.demo.roleId`. Verify onboarding, then replace this resource with a `removed` block with `destroy = false` before the setup API retires. Keep the organization and role.
 
 ## Example Usage
 
 ```terraform
-# Tenzir-internal. Terraform runs as a platform administrator: it sets the
-# organization up, makes its own user the owner, gives visitors a role, and
-# then makes the organization the one every new user joins.
-resource "tenzir_organization" "demo" {
-  slug = "demo"
-  name = "Demo"
-  plan = "provisioned"
-}
-
-data "tenzir_current_user" "terraform" {}
-
-resource "tenzir_organization_member" "terraform" {
-  organization_id = tenzir_organization.demo.id
-  user_id         = data.tenzir_current_user.terraform.id
-  role_ids        = ["org.owner"]
-}
-
-resource "tenzir_role" "visitor" {
-  organization_id = tenzir_organization.demo.id
-  label           = "Visitor"
-  color           = "neutral"
-  policy = jsonencode([
-    [{ target = { _tag = "Organization", orgId = tenzir_organization.demo.id }, relationships = [] }, ["Organization.read", "Organization.listWorkspaces"]],
-  ])
-
-  # The platform refuses role changes while nobody can restore access.
-  depends_on = [tenzir_organization_member.terraform]
-}
-
-resource "tenzir_demo_organization" "this" {
-  organization_id = tenzir_organization.demo.id
-  role_id         = tenzir_role.visitor.id
+# Replace the old resource block; use its actual address (Terraform 1.7+).
+removed {
+  from = tenzir_demo_organization.this
+  lifecycle {
+    destroy = false
+  }
 }
 ```
 

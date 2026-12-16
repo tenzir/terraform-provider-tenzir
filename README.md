@@ -52,18 +52,58 @@ Without `plan`, `tenzir_organization` creates a Community organization with
 the provider's authenticated user as its sole owner. It resolves that user
 through `GET /account` and needs `User.createOrganization` on that user.
 
-A platform administrator's key may set organizations up for others: create
-one on the provisioned plan, which bills nothing, and make its own user the
-owner with `tenzir_organization_member` and `tenzir_current_user`. The key's
-policy must name those permissions too, `Root.createOrganization` and
-`Organization.addMember`.
+### Upgrade notes for 1.1
+
+`tenzir_organization` now recognizes Complimentary Enterprise organizations
+on import and refresh. Upgrade the provider first. Existing
+`plan = "provisioned"` configurations still refresh without replacement.
+You may omit the deprecated argument without changing access or billing.
+Do not use it to create an organization: import an existing one by ID or
+slug instead. Terraform does not manage Complimentary access.
+
+`tenzir_demo_organization` and `tenzir_organization_member` are deprecated.
+Before the platform retires its setup endpoints:
+
+1. Record the existing demo organization and role IDs. Configure those same
+   IDs in the platform's Helm values (`installation.demo.organizationId`
+   and `installation.demo.roleId`) and verify onboarding. Keep the existing
+   owner, role, organization and all their dependent resources.
+2. On Terraform 1.7+, replace **only** the deprecated resource declarations
+   with the following blocks, substituting your actual resource addresses.
+   Remove references and dependencies on the two detached resources.
+
+   ```hcl
+   removed {
+     from = tenzir_demo_organization.this
+     lifecycle {
+       destroy = false
+     }
+   }
+
+   removed {
+     from = tenzir_organization_member.terraform
+     lifecycle {
+       destroy = false
+     }
+   }
+   ```
+
+3. Review the plan. Expect only two forgotten resources, **no** creates,
+   changes, replacements or destroys. Stop if anything else changes.
+   Do not simply delete the declarations or destroy either resource.
+   If the endpoints have already retired, back up state and use
+   `terraform state rm` on those two exact addresses instead, together with
+   removing their declarations, before a refresh. Never remove the
+   organization or role from state.
+
+Invite new members through the platform and manage roles with
+`tenzir_role_assignment` after detaching the membership.
 
 ### Resources
 
 - `tenzir_workspace`
-- `tenzir_organization` and `tenzir_organization_member`, the latter for the
-  account that manages an organization, not for its users
-- `tenzir_demo_organization`, Tenzir-internal: the organization new users join
+- `tenzir_organization`
+- `tenzir_organization_member` and `tenzir_demo_organization` (deprecated)
 - `tenzir_role` and `tenzir_role_assignment`
 - `tenzir_api_key`
 - `tenzir_secret`, at the organization, workspace or deployment level
@@ -133,9 +173,23 @@ export TENZIR_TEST_ORGANIZATION=local-dev
 make testacc
 ```
 
-With `TF_ACC` set, `TestContract` also checks every API operation the client
-calls against the platform's `openapi.json`. To check a locally generated
-OpenAPI document without a running platform:
+With `TF_ACC` set, `TestContract` checks the client's public API operations
+against the platform's `openapi.json`. `TestAccOrganizationAsAdministrator`
+covers the operator-only calls made by the two deprecated setup resources.
+
+Run that test **only on a disposable platform** with the legacy setup
+endpoints and no demo configured. It temporarily sets the demo and adds a
+member. To include it in `make testacc`, set:
+
+- `TENZIR_TEST_ADMINISTRATOR=1` to opt in.
+- `TENZIR_TEST_ORGANIZATION` to an existing Complimentary organization
+  owned by the caller.
+- `TENZIR_API_KEY` to a key with the caller's demo automation
+  (`sys.demo-automation`) and organization permissions.
+- `TENZIR_TEST_MEMBER_USER_ID` to the ID of another test user who is not
+  yet a member.
+
+To run the public contract check against a local OpenAPI file:
 
 ```sh
 TENZIR_OPENAPI_FILE=/path/to/openapi.json go test ./internal/client -run TestContract -v
