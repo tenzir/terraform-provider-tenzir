@@ -21,7 +21,6 @@ type IngestEndpoint struct {
 	TokenPrefix   string     `json:"tokenPrefix"`
 	TokenIssuedAt string     `json:"tokenIssuedAt"`
 	CreatedAt     string     `json:"createdAt"`
-	CreatedBy     *string    `json:"createdBy,omitempty"`
 }
 
 // NewIngestEndpoint is what creating an endpoint takes. Without readers,
