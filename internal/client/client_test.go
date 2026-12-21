@@ -69,6 +69,71 @@ func TestErrorDecoding(t *testing.T) {
 	}
 }
 
+func TestCreatedByDecoding(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		createdBy string
+	}{
+		{"user UUID", `"00000000-0000-4000-8000-000000000001"`},
+		{"tagged identity", `{"_tag":"Bot","id":"00000000-0000-4000-8000-000000000002"}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			endpoint := `{"id":"endpoint-id","orgId":"org-id","name":"events","region":"local",
+				"readableBy":"everyone","createdBy":` + tc.createdBy + `}`
+			srv := platform(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Method + " " + r.URL.Path {
+				case "GET /api/organizations/demo/members":
+					_, _ = io.WriteString(w, `[{"_tag":"Invitation","id":"member-id","roles":[],
+						"invitation":{"id":"invite-id","label":"Engineering","createdBy":`+tc.createdBy+`}}]`)
+				case "POST /api/organizations/demo/ingest-endpoints":
+					w.WriteHeader(http.StatusCreated)
+					_, _ = io.WriteString(w, `{"endpoint":`+endpoint+`,"token":"test-token"}`)
+				case "GET /api/organizations/demo/ingest-endpoints/endpoint-id":
+					_, _ = io.WriteString(w, endpoint)
+				default:
+					http.NotFound(w, r)
+				}
+			})
+			ctx := context.Background()
+			c, err := New(ctx, Config{URL: srv.URL, APIKey: "tnzu_x"})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			t.Run("ListMembers", func(t *testing.T) {
+				members, err := c.ListMembers(ctx, "demo")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(members) != 1 || members[0].ID != "member-id" {
+					t.Fatalf("members: %+v", members)
+				}
+				if inv := members[0].Invitation; inv == nil || inv.ID != "invite-id" || inv.Label != "Engineering" {
+					t.Errorf("invitation: %+v", inv)
+				}
+			})
+			t.Run("CreateIngestEndpoint", func(t *testing.T) {
+				ep, token, err := c.CreateIngestEndpoint(ctx, "demo", NewIngestEndpoint{Name: "events"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if ep.ID != "endpoint-id" || token != "test-token" {
+					t.Errorf("created endpoint ID %q, token %q", ep.ID, token)
+				}
+			})
+			t.Run("ReadIngestEndpoint", func(t *testing.T) {
+				ep, err := c.ReadIngestEndpoint(ctx, "demo", "endpoint-id")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if ep.ID != "endpoint-id" || ep.Name != "events" || !ep.ReadableBy.Everyone {
+					t.Errorf("endpoint: %+v", ep)
+				}
+			})
+		})
+	}
+}
+
 func TestRequestsCarryOneCredentialAndEscapedPaths(t *testing.T) {
 	var gotPath, gotKey, gotAuth string
 	srv := platform(t, func(w http.ResponseWriter, r *http.Request) {

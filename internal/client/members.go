@@ -20,9 +20,8 @@ type UserSummary struct {
 
 // Invitation is an invitation to an organization, without its secret.
 type Invitation struct {
-	ID        string `json:"id"`
-	Label     string `json:"label"`
-	CreatedBy string `json:"createdBy"`
+	ID    string `json:"id"`
+	Label string `json:"label"`
 }
 
 // Member is a membership of an organization: a user, a pending invitation,
